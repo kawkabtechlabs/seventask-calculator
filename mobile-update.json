@@ -1,7 +1,7 @@
 {
-  "apkUrl": "https://github.com/kawkabtechlabs/seventask-android-releases/releases/download/v1.18.71/SevenTask-Calculator-Android-1.18.71.apk",
-  "versionCode": 51,
-  "versionName": "1.18.71",
-  "apkSizeBytes": 6159455,
-  "apkSha256": "841d8ff365967ebfcfe683e13fc2cf0c2c8a2bbdeefb821428951490b2c8ae2d"
+  "apkUrl": "https://github.com/kawkabtechlabs/seventask-android-releases/releases/download/v1.18.78/SevenTask-Calculator-Android-1.18.78.apk",
+  "versionCode": 58,
+  "versionName": "1.18.78",
+  "apkSizeBytes": 16029043,
+  "apkSha256": "2cfcc911d30cd1f9bc78cf08839ab84b5f73d39e7233ba5b1efc8af17c088d88"
 }

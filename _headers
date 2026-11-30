@@ -60,3 +60,15 @@ https://:version.:project.pages.dev/*
 
 /ai/assistant-demo.js
   Cache-Control: no-cache, must-revalidate, max-age=0
+
+/mobile-update.json
+  Cache-Control: no-store, no-cache, must-revalidate, max-age=0
+  Access-Control-Allow-Origin: *
+
+/mobile-update.json
+  Cache-Control: no-store, no-cache, must-revalidate, max-age=0
+  Access-Control-Allow-Origin: *
+
+/mobile-update.json
+  Cache-Control: no-store, no-cache, must-revalidate, max-age=0
+  Access-Control-Allow-Origin: *
