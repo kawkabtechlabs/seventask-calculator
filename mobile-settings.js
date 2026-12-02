@@ -8,10 +8,17 @@
       else if(!window.SevenTaskHaptics)navigator.vibrate?.(12);
     }
   }, true);
+  const observedPanels = new WeakSet();
+  function positionSettings(panel, section) {
+    const anchor = panel.querySelector('.mobile-guide-entry') || panel.querySelector('.info-links') || panel.querySelector('.infomade');
+    if (anchor && section.nextElementSibling !== anchor) anchor.before(section);
+  }
   function mount(app) {
     const root=app?.shadowRoot;
     const panel=root?.querySelector('.infopanel');
-    if (!panel || panel.querySelector('.st-settings')) return false;
+    if (!panel) return false;
+    const existing=panel.querySelector('.st-settings');
+    if(existing){positionSettings(panel,existing);return true;}
     const style=document.createElement('style');
     style.textContent=`
       .win{border:3px solid #25282d!important;box-sizing:border-box!important}
@@ -38,6 +45,11 @@
       .win .infopanel .infoabout{font-size:13px!important;font-weight:400!important;line-height:1.55!important}
       .win .infopanel :is(.infolabel,.theme-label,.st-settings-label){font-size:13px!important;font-weight:600!important}
       .win .infopanel :is(.theme-dropdown summary,.theme-options button,.info-links button,.info-links a,.st-settings-toggle){font-size:13px!important;font-weight:600!important}
+      .win[data-theme="monochrome"] .infopanel .st-settings{color:#111114!important}
+      .win[data-theme="monochrome"] .infopanel .st-settings-toggle{background:#fff!important;color:#111114!important;border-color:#30343a!important}
+      .win[data-theme="monochrome"] .infopanel .st-settings-body{border-color:#30343a!important}
+      .win[data-theme="monochrome"] .infopanel .st-settings-row{border-color:#aeb3ba!important}
+      .win[data-theme="monochrome"] .infopanel .st-size-control{color:#444a53!important}
       .win[data-theme="dark"] .infopanel{border-color:#b8c0ca!important}
       .st-settings{border-top:0;margin:0;padding:10px 0 4px;color:#17181b}
       .st-settings-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:9px 12px;border:1.5px solid #45484c;border-radius:11px;background:#fff;color:inherit;text-align:left;cursor:pointer;font:700 13px system-ui,sans-serif}
@@ -138,8 +150,15 @@
     sync();
     return true;
   }
-  const mountAll=()=>document.querySelectorAll('taskai7-calculator').forEach(mount);
+  const mountAll=()=>document.querySelectorAll('taskai7-calculator').forEach(app=>{
+    mount(app);
+    const panel=app?.shadowRoot?.querySelector('.infopanel');
+    if(panel&&!observedPanels.has(panel)){
+      observedPanels.add(panel);
+      new MutationObserver(()=>mount(app)).observe(panel,{childList:true,subtree:true});
+    }
+  });
   mountAll();
-  new MutationObserver(mountAll).observe(document.body,{childList:true});
+  new MutationObserver(mountAll).observe(document.body,{childList:true,subtree:true});
   customElements.whenDefined('taskai7-calculator').then(mountAll);
 })();

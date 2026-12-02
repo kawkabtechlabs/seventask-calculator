@@ -8,10 +8,17 @@
       else if(!window.SevenTaskHaptics)navigator.vibrate?.(12);
     }
   }, true);
+  const observedPanels = new WeakSet();
+  function positionSettings(panel, section) {
+    const anchor = panel.querySelector('.mobile-guide-entry') || panel.querySelector('.info-links') || panel.querySelector('.infomade');
+    if (anchor && section.nextElementSibling !== anchor) anchor.before(section);
+  }
   function mount(app) {
     const root=app?.shadowRoot;
     const panel=root?.querySelector('.infopanel');
-    if (!panel || panel.querySelector('.st-settings')) return false;
+    if (!panel) return false;
+    const existing=panel.querySelector('.st-settings');
+    if(existing){positionSettings(panel,existing);return true;}
     const style=document.createElement('style');
     style.textContent=`
       .win{border:3px solid #25282d!important;box-sizing:border-box!important}
@@ -39,6 +46,11 @@
       .win .infopanel .infoabout{font-size:13px!important;font-weight:400!important;line-height:1.55!important}
       .win .infopanel :is(.infolabel,.theme-label,.st-settings-label){font-size:13px!important;font-weight:600!important}
       .win .infopanel :is(.theme-dropdown summary,.theme-options button,.info-links button,.info-links a,.st-settings-toggle){font-size:13px!important;font-weight:600!important}
+      .win[data-theme="monochrome"] .infopanel .st-settings{color:#111114!important}
+      .win[data-theme="monochrome"] .infopanel .st-settings-toggle{background:#fff!important;color:#111114!important;border-color:#30343a!important}
+      .win[data-theme="monochrome"] .infopanel .st-settings-body{border-color:#30343a!important}
+      .win[data-theme="monochrome"] .infopanel .st-settings-row{border-color:#aeb3ba!important}
+      .win[data-theme="monochrome"] .infopanel .st-size-control{color:#444a53!important}
       @media(max-width:380px){.win .infopanel{width:min(288px,80%)!important;max-width:min(288px,80%)!important;padding:12px!important;overflow-y:auto!important;overscroll-behavior:contain}.win .infopanel .infobrand{display:flex!important;align-items:center!important;min-width:0!important;gap:6px!important}.win .infopanel .infobrand .info-brand-mark{width:26px!important;height:32px!important;flex:0 0 26px!important}.win .infopanel .infobrandtext{flex:1 1 auto!important;min-width:0!important}.win .infopanel .brand-title-line{display:flex!important;align-items:baseline!important;flex-wrap:wrap!important;gap:2px 4px!important;white-space:normal!important;line-height:1.15!important}.win .infopanel .brand-seven{font-size:15px!important}.win .infopanel .brand-calculator{font-size:12px!important}.win .infopanel .infobrand .info-close-btn{margin-left:auto!important;flex:0 0 38px!important}.win .infopanel .infoabout{font-size:12px!important;line-height:1.45!important;overflow-wrap:anywhere}.win .infopanel :is(.infolabel,.theme-label,.st-settings-label,.theme-dropdown summary,.theme-options button,.info-links button,.info-links a,.st-settings-toggle){font-size:12px!important;min-width:0!important;overflow-wrap:anywhere}.win .infopanel .info-links>*{max-width:100%!important;box-sizing:border-box!important}}
       .win.mobile-floating .formview,.win.mobile-floating .fgrid,.win.mobile-floating .fgrid>*{min-width:0!important;max-width:100%!important;box-sizing:border-box!important}.win.mobile-floating .fgrid :is(input,select,textarea,.app-select){width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important}@media(max-width:380px){.win.mobile-floating .formview{padding-inline:8px!important}.win.mobile-floating .fgrid{grid-template-columns:minmax(0,1fr)!important;gap:8px!important}.win.mobile-floating .fgrid>*{grid-column:1/-1!important}.win.mobile-floating .unit-pair,.win.mobile-floating .currency-pair{grid-template-columns:minmax(0,1fr)!important}.win.mobile-floating .unit-pair>*,.win.mobile-floating .currency-pair>*{grid-column:1/-1!important;min-width:0!important}}
       .win[data-theme="dark"] .infopanel{border-color:#b8c0ca!important}
@@ -139,9 +151,16 @@
     sync();
     return true;
   }
-  const mountAll=()=>document.querySelectorAll('taskai7-calculator').forEach(mount);
+  const mountAll=()=>document.querySelectorAll('taskai7-calculator').forEach(app=>{
+    mount(app);
+    const panel=app?.shadowRoot?.querySelector('.infopanel');
+    if(panel&&!observedPanels.has(panel)){
+      observedPanels.add(panel);
+      new MutationObserver(()=>mount(app)).observe(panel,{childList:true,subtree:true});
+    }
+  });
   mountAll();
-  new MutationObserver(mountAll).observe(document.body,{childList:true});
+  new MutationObserver(mountAll).observe(document.body,{childList:true,subtree:true});
   customElements.whenDefined('taskai7-calculator').then(mountAll);
 })();
 
