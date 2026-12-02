@@ -1,14 +1,31 @@
-# SevenTask Calculator web app
+# SevenTask Calculator
 
-Static website and PWA for SevenTask Calculator, published on Cloudflare Pages.
+SevenTask Calculator is a static website and installable web app published on Cloudflare Pages. The calculator is implemented as a custom element in `calculator-core.js`; `calculator.html` hosts the full calculator and `index.html` is the public homepage.
 
-- `index.html` is the homepage and `calculator.html` is the full calculator.
-- `/calculator` is served through `_redirects` without a redirect loop.
-- `manifest.webmanifest`, the transparent SVG/PNG icons and `sw.js` provide the installable PWA shell.
-- The Windows desktop installer is version 1.18.18. The install page downloads its 8 MiB chunks from `downloads/desktop-1.18.18/`, checks every chunk SHA-256, and verifies the reconstructed installer size before saving.
-- The version 1.18.18 Android APK is built at `downloads/mobile-1.18.18/`, versionCode 28, signed with the existing app certificate, and linked from the install page and native update manifest.
-- The desktop app supports its floating bubble, independent duplicate calculator windows, maximize/restore and resize.
+## Calculator guides
 
-Run the calculator audit with `node audit-calculators.cjs`. Deploy the contents of this repository root to Cloudflare Pages.
+The 136 calculator definitions are maintained in `calculator-core.js` and `server/calculator-tools-data.mjs`. Guide content and page generation live in `scripts/calculator-guide-content.mjs` and `scripts/build-calculator-guides.mjs`. Generate the guide directory and update its sitemap entries with:
 
-`release.json` holds the current web version and the Android build number last recorded here. `node scripts/sync-release.cjs` synchronizes web version labels and service-worker cache names only. It does not build native apps, change native version numbers, or update `mobile-update.json`. Change native download metadata only after building and verifying the corresponding APK or installer. Keep old release folders intact; publish newly built binaries under new version paths before linking them for download.
+```sh
+node scripts/build-calculator-guides.mjs
+```
+
+Each guide has its own route under `/calculators/`, explanatory content, a working calculator deep link, a formula, examples, FAQs and related calculators.
+
+## Checks
+
+```sh
+node audit-calculators.cjs
+node scripts/verify-seo.cjs
+node scripts/smoke-web.cjs
+node scripts/verify-service-worker.cjs
+node scripts/sync-release.cjs --check
+```
+
+`audit-calculators.cjs` checks the catalog calculations and unit conversions. The scripts in `scripts/` check route metadata, website regressions, service-worker updates and release labels.
+
+## Releases
+
+`release.json` records the current web release and the latest Android version code recorded by this repository. The web app and Android APK are separate release artifacts; do not infer the APK version from the web version. `node scripts/sync-release.cjs` updates website release labels and service-worker cache names from `release.json`; it does not build or modify Android packages.
+
+Cloudflare Pages publishes the repository root. Native APK/AAB builds and desktop installers are maintained and released through their respective app build workflows. Do not publish native download metadata until the matching package has been built and verified.

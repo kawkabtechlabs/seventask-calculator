@@ -171,7 +171,7 @@
         {key:'a', label:'Percent %', type:'number', default:''},
         {key:'b', label:'Of value', type:'number', default:''},
       ], compute:v=>{ const a=num(v.a), b=num(v.b);
-        return [ {label:'Result', value:fmtNum(a*b/100), emphasis:true}, {label:`${a||0} is what % of ${b||0}`, value: b? fmtPct(a/b*100):'—'} ];
+        return [ {label:'Percentage amount', value:fmtNum(a*b/100), emphasis:true}, {label:`${a||0} is what % of ${b||0}`, value: b? fmtPct(a/b*100):'—'} ];
       }},
     { id:'discount', name:'Discount & Savings', fields:[
         {key:'price', label:'Original price', type:'number', default:''},
@@ -217,7 +217,7 @@
           const c=v.from==='°C'?val:v.from==='°F'?(val-32)*5/9:v.from==='K'?val-273.15:val*5/9-273.15;
           out=v.to==='°C'?c:v.to==='°F'?c*9/5+32:v.to==='K'?c+273.15:(c+273.15)*9/5;
         } else if(v.cat==='Fuel Economy'){
-          if(val<=0 && (v.from==='L/100 km'||v.to==='L/100 km')) return [{label:'Result',value:'Enter a value above zero',emphasis:true}];
+          if(val<=0 && (v.from==='L/100 km'||v.to==='L/100 km')) return [{label:'Fuel economy',value:'Enter a value above zero',emphasis:true}];
           const kml=v.from==='L/100 km'?100/val:val*UNITS[v.cat][v.from];
           out=v.to==='L/100 km'?100/kml:kml/UNITS[v.cat][v.to];
         } else {
@@ -669,7 +669,7 @@
         if(v.op==='+'){ n=a1*b2+a2*b1; d=b1*b2; } else if(v.op==='−'){ n=a1*b2-a2*b1; d=b1*b2; }
         else if(v.op==='×'){ n=a1*a2; d=b1*b2; } else { n=a1*b2; d=b1*a2; }
         const g = (function gcd(x,y){ x=Math.abs(x); y=Math.abs(y); while(y){ [x,y]=[y,x%y]; } return x||1; })(n,d);
-        return [ {label:'Result', value:`${n/g}/${d/g}`, emphasis:true}, {label:'Decimal', value:fmtNum(n/d)} ];
+        return [ {label:'Reduced fraction', value:`${n/g}/${d/g}`, emphasis:true}, {label:'Decimal', value:fmtNum(n/d)} ];
       }},
     { id:'ratio', name:'Ratio & Proportion', fields:[
         {key:'a', label:'A', type:'number', default:''},
@@ -702,7 +702,7 @@
         {key:'type', label:'Type', type:'pills', options:['Power','Root'], default:'Power'},
       ], compute:v=>{ const b=num(v.base), e=num(v.exp)||1;
         const result = v.type==='Power' ? Math.pow(b,e) : Math.pow(b,1/e);
-        return [{label:'Result', value:fmtNum(result), emphasis:true}];
+        return [{label:'Calculated value', value:fmtNum(result), emphasis:true}];
       }},
     { id:'lcmhcf', name:'LCM / HCF Calculator', fields:[
         {key:'a', label:'Number A', type:'number', default:''},
@@ -718,7 +718,7 @@
         {key:'type', label:'Type', type:'pills', options:['nPr','nCr'], default:'nCr'},
       ], compute:v=>{ const n=Math.round(num(v.n)), r=Math.round(num(v.r));
         const fact=x=>{ if(x<0 || Number.isNaN(x)) return NaN; if(x>170) return Infinity; let f=1; for(let i=2;i<=x;i++) f*=i; return f; };
-        if(r>n || r<0) return [{label:'Result', value:'r must be ≤ n', emphasis:true}];
+        if(r>n || r<0) return [{label:'Combination count', value:'Choose r no greater than n.', emphasis:true}];
         const result = v.type==='nPr' ? fact(n)/fact(n-r) : fact(n)/(fact(r)*fact(n-r));
         return [{label:v.type, value:fmtNum(result), emphasis:true}];
       }},
@@ -746,7 +746,7 @@
         {key:'b', label:'Side b', type:'number', default:''},
         {key:'c', label:'Side c', type:'number', default:''},
       ], compute:v=>{ const a=num(v.a), b=num(v.b), c=num(v.c);
-        if(a+b<=c || b+c<=a || a+c<=b) return [{label:'Result', value:'Not a valid triangle', emphasis:true}];
+        if(a+b<=c || b+c<=a || a+c<=b) return [{label:'Triangle status', value:'These side lengths do not form a valid triangle.', emphasis:true}];
         const toDeg=r=>r*180/Math.PI;
         const A=toDeg(Math.acos((b*b+c*c-a*a)/(2*b*c))), B=toDeg(Math.acos((a*a+c*c-b*b)/(2*a*c))), C=180-A-B;
         const s=(a+b+c)/2, area=Math.sqrt(s*(s-a)*(s-b)*(s-c));
@@ -2153,7 +2153,7 @@
       if(this.mobileAppMode)this.$win.classList.add('mobile-app-mode');
       if(this.nativeCopyMode)this.$win.querySelector('.title-float-btn').hidden=true;
       const requestedFeature=launchParams.get('feature');
-      if(desktopMode&&requestedFeature&&(requestedFeature==='scientific'||requestedFeature==='casio'||requestedFeature==='programmer'||requestedFeature==='unitconverter'||CALC_MAP[requestedFeature])) this.feature=requestedFeature;
+      const routeFeature=desktopMode&&requestedFeature&&(requestedFeature==='scientific'||requestedFeature==='casio'||requestedFeature==='programmer'||requestedFeature==='unitconverter'||CALC_MAP[requestedFeature])?requestedFeature:null;
       const roomyDemo=launchParams.has('demo') && window.innerWidth>=680;
       if(roomyDemo){
         this.$win.classList.add('demo-mode');
@@ -2168,6 +2168,8 @@
       }
 
       this.loadState();
+      // A calculator guide URL must win over a different calculator saved in localStorage.
+      if(routeFeature)this.feature=routeFeature;
       if(this.activeCalc()?.fields)this.blankFormInputs();
       try{this.setPreviewTheme(localStorage.getItem('stc-preview-theme')||'monochrome',false)}catch(e){this.setPreviewTheme('monochrome',false)}
       this.bindEvents();
@@ -3616,7 +3618,7 @@
       const open=(s.match(/\(/g)||[]).length, close=(s.match(/\)/g)||[]).length;
       if(open>close) s += ')'.repeat(open-close);
       const stripped = s.replace(/\b(sin|cos|tan|log|ln|sqrt|fact|pow|PI|E)\b/g,'');
-      if(!/^[0-9+\-*/().,%\s]*$/.test(stripped)) throw new Error('bad expr');
+      if(!/^[0-9E+\-*/().,%\s]*$/.test(stripped)) throw new Error('bad expr');
       return s;
     }
     mathCtx(){
@@ -3631,8 +3633,29 @@
     evalExpr(raw){
       const safe = this.sanitize(raw);
       const c = this.mathCtx();
-      const fn = new Function('sin','cos','tan','log','ln','sqrt','pow','fact','PI','E', `"use strict"; return (${safe});`);
-      return fn(c.sin,c.cos,c.tan,c.log,c.ln,c.sqrt,c.pow,c.fact,c.PI,c.E);
+      const tokens=[];const re=/\s*(?:(\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?|\.\d+(?:[eE][+\-]?\d+)?)|([A-Za-z]+)|(\*\*|[()+\-*/%,]))/gy;let pos=0,m;
+      while(pos<safe.length){re.lastIndex=pos;m=re.exec(safe);if(!m)throw new Error('bad expr');tokens.push(m[1]!==undefined?{type:'number',value:Number(m[1])}:m[2]!==undefined?{type:'word',value:m[2]}:{type:m[3],value:m[3]});pos=re.lastIndex;}
+      let i=0;const peek=()=>tokens[i],take=()=>tokens[i++];
+      function primary(){
+        const t=take();if(!t)throw new Error('bad expr');
+        if(t.type==='number')return t.value;
+        if(t.type==='('){const value=expression();if(take()?.type!==')')throw new Error('bad expr');return value;}
+        if(t.type==='word'){
+          if(t.value==='PI')return c.PI;if(t.value==='E')return c.E;
+          const fn={sin:c.sin,cos:c.cos,tan:c.tan,log:c.log,ln:c.ln,sqrt:c.sqrt,fact:c.fact,pow:c.pow}[t.value];
+          if(!fn||take()?.type!=='(')throw new Error('bad expr');
+          const first=expression();let second;
+          if(peek()?.type===','){take();second=expression();}
+          if(take()?.type!==')'||(t.value==='pow')!==(second!==undefined))throw new Error('bad expr');
+          return second===undefined?fn(first):fn(first,second);
+        }
+        throw new Error('bad expr');
+      }
+      function unary(){if(peek()?.type==='+'){take();return unary();}if(peek()?.type==='-'){take();return -unary();}return power();}
+      function power(){const a=primary();if(peek()?.type==='**'){take();return Math.pow(a,unary());}return a;}
+      function term(){let a=unary();while(['*','/','%'].includes(peek()?.type)){const op=take().type,b=unary();a=op==='*'?a*b:op==='/'?a/b:a%b;}return a;}
+      function expression(){let a=term();while(['+','-'].includes(peek()?.type)){const op=take().type,b=term();a=op==='+'?a+b:a-b;}return a;}
+      const result=expression();if(i!==tokens.length)throw new Error('bad expr');return result;
     }
     evaluate(){
       clearTimeout(this.previewHistoryTimer);
