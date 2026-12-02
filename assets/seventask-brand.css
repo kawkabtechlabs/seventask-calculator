@@ -1,0 +1,19 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@600&display=swap");
+@font-face {
+  font-family: "Fjalla One";
+  src: url("/assets/fonts/fjalla-one-latin.woff2") format("woff2");
+  font-display: swap;
+}
+.stc-wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  white-space: nowrap;
+  color: inherit;
+}
+.stc-wordmark b { font: 400 20px/1 "Fjalla One", sans-serif; }
+.stc-wordmark span {
+  font: 600 15px/1.35 "DM Sans", system-ui, sans-serif;
+  letter-spacing: -.04em;
+}
+.brand-logo > img { width: 35px; height: 35px; }
