@@ -19,7 +19,8 @@ for (const file of ['index.html', 'calculator.html', 'max.html', 'keyboard-short
   }
 }
 
-assert.match(read('index.html'), /href="keyboard-shortcuts\.html"/);
+assert.ok(read('index.html').includes('href="/privacy-policy">Privacy Policy'));
+assert.ok(read('calculators/index.html').includes('href="/keyboard-shortcuts">Keyboard shortcuts'));
 assert.match(read('index.html'), /href="pricing\.html"/);
 assert.match(read('calculator.html'), /href="\/ai\/workspaces\/max\.html"/);
 assert.match(read('max.html'), /href="\/calculator\?launch=bubble"/);
