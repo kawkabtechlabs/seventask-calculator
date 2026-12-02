@@ -1303,8 +1303,8 @@
     .infoversion .version-name{font:400 10px/1 "Fjalla One","DM Sans",sans-serif;letter-spacing:.11em;color:#111114;}
     .infoversion .version-number{font:650 17px/1 Manrope,"DM Sans",sans-serif;letter-spacing:-.045em;color:#111114;}
     .infoabout{font:500 13px/1.6 "DM Sans",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#111114}
-    .infomade{ margin-top:14px; padding-top:14px; border-top:1px solid #c4c4c8; font-size:12px; color:#8A8A8E; }
-    .infomade b{ color:#111114; font-weight:700; }.infomade .kawkab-brand-logo{display:inline-block;width:88px;height:28px;margin-left:-3px;object-fit:contain;object-position:left center;vertical-align:middle;opacity:.72;filter:grayscale(1)}
+    .infomade{ display:flex; align-items:center; flex-wrap:wrap; gap:8px; min-width:0; margin-top:14px; padding-top:14px; border-top:1px solid #c4c6cb; font-size:12px; font-weight:600; color:#555960; }
+    .infomade b{ color:#111114; font-weight:700; }.infomade .kawkab-brand-logo{display:block;flex:0 0 auto;width:112px;height:36px;max-width:72%;margin:0;object-fit:contain;object-position:left center;opacity:1;filter:none}
 
     .toolbar{ position:relative; flex:0 0 auto; padding:10px 12px; border-bottom:1px solid #111114; display:flex; align-items:center; gap:8px; }
     .modebtn{ flex:1 1 auto; display:flex; align-items:center; gap:6px; justify-content:space-between; background:#FFFFFF; border:1px solid #B8B8BC; border-radius:9px; padding:8px 11px; cursor:pointer; color:#111114; font-size:12.5px; font-weight:600; transition:border-color .15s ease, transform .1s ease; overflow:hidden; }
@@ -1890,7 +1890,7 @@
       </div>
       <div class="infosection version-section">
         <div class="infolabel">Version</div><span class="version-separator" aria-hidden="true">—</span>
-        <div class="infoversion"><span class="version-name">TOUHID</span><b class="version-number">1.18.85</b></div>
+        <div class="infoversion"><span class="version-name">TOUHID</span><b class="version-number">1.18.86</b></div>
       </div>
       <div class="infosection">
         <div class="infolabel">About</div>

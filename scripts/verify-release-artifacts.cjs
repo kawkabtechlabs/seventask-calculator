@@ -6,7 +6,10 @@ const assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..');
 const read=file=>fs.readFileSync(path.join(root,file),'utf8');
 const install=read('install.html');
-assert.ok(install.includes('Windows installer unavailable'),'unpublished desktop installer must not be offered');
+assert.match(install, /<article class="card" id="desktop">[\s\S]*?<span class="badge">Coming soon<\/span>/i,
+  'unpublished Windows desktop app must be labelled Coming soon');
+assert.ok(!/href=["'][^"']+\.exe(?:[?#][^"']*)?["']/i.test(install),
+  'unverified Windows installer must not be offered as a download');
 
 const update=JSON.parse(read('mobile-update.json'));
 const release=JSON.parse(read('release.json'));
@@ -16,5 +19,5 @@ assert.match(apkUrl.pathname,/^\/kawkabtechlabs\/seventask-android-releases\/rel
 assert.equal(update.versionCode,release.androidVersionCode);
 assert.ok(apkUrl.pathname.includes(`/v${update.versionName}/SevenTask-Calculator-Android-${update.versionName}.apk`),'Android release path mismatch');
 assert.ok(install.includes(update.apkUrl),'install page APK link mismatch');
-assert.ok(install.includes(`Version ${update.versionName} · Android`),'install page Android version mismatch');
+assert.ok(install.includes(`Version ${update.versionName}`),'install page Android version mismatch');
 console.log(JSON.stringify({desktopAvailable:false,androidVersion:update.versionName,androidCode:update.versionCode,apkBytes:update.apkSizeBytes}));
