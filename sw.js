@@ -1,4 +1,4 @@
-const CACHE = "seventask-calculator-shell-1.18.88";
+const CACHE = "seventask-calculator-shell-1.18.89";
 const CORE = ["./", "./calculator", "./calculator-core.js?v=web-ai-gemini-audio-1.18.65", "./mobile-settings.js?v=web-settings-anchor-2026-12-02", "./ai/web-mode.js?v=web-ai-gemini-audio-1.18.65", "./ai/offline-commands.js?v=web-ai-gemini-audio-1.18.65", "./ai/offline-voice.js?v=web-ai-gemini-audio-1.18.65", "./ai/calculator-ai-client.js?v=web-ai-gemini-audio-1.18.65", "./ai/assistant-demo.js?v=web-ai-gemini-audio-1.18.65", "./install", "./privacy-policy.html", "./manifest.webmanifest", "./icon.svg", "./assets/fonts/fjalla-one-latin.woff2"];
 const SHELL_PREFIX = "seventask-calculator-shell-";
 
@@ -54,8 +54,16 @@ self.addEventListener("fetch", event => {
       const cached = await cache.match(request);
       if (cached) return cached;
       if (request.mode === "navigate") {
-        const fallback = await cache.match(/\/calculator(?:\.html)?\/?$/.test(url.pathname) ? "./calculator" : "./");
-        if (fallback) return fallback;
+        const isCalculator = /^\/calculator(?:\.html)?\/?$/.test(url.pathname);
+        const isHome = url.pathname === "/" || url.pathname === "/index.html";
+        if (isCalculator || isHome) {
+          const fallback = await cache.match(isCalculator ? "./calculator" : "./");
+          if (fallback) return fallback;
+        }
+        return new Response("This page is unavailable offline. Reconnect and try again.", {
+          status: 503,
+          headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+        });
       }
       return Response.error();
     }
