@@ -11,3 +11,4 @@ jobs:
       - run: node audit-calculators.cjs
       - run: node scripts/smoke-web.cjs
       - run: node scripts/verify-service-worker.cjs
+      - run: node scripts/verify-calculator-ai-retry.mjs

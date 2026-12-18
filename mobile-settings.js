@@ -101,7 +101,9 @@
     // Keep settings beside the AI entry in the compact calculator menu.
     const menuAnchor=panel.querySelector('.mobile-guide-entry')||panel.querySelector('.info-links')||panel.querySelector('.infomade');
     if(menuAnchor)menuAnchor.before(section); else if(theme)theme.after(section); else panel.appendChild(section);
-    if(theme)section.querySelector('.st-settings-body').prepend(theme);
+    const showThemeInMenu = document.documentElement.dataset.calculatorPage === 'web' &&
+      !app.nativeAppMode && !window.SevenTaskNative && !window.sevenTaskDesktop;
+    if(theme && !showThemeInMenu)section.querySelector('.st-settings-body').prepend(theme);
     panel.querySelector('.shortcut-section')?.remove();
     section.querySelector('.st-settings-toggle').addEventListener('click',event=>{
       const button=event.currentTarget,body=section.querySelector('.st-settings-body');

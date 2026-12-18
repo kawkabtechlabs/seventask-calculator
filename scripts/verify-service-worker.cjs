@@ -5,7 +5,7 @@ const vm=require('node:vm');
 const assert=require('node:assert/strict');
 
 const handlers={},stores=new Map([['seventask-calculator-shell-old',new Map()]]);
-let failCore=true,skipped=0,claimed=0;
+let failCore=true,offline=false,skipped=0,claimed=0;
 const caches={
   open:async name=>{
     if(!stores.has(name))stores.set(name,new Map());
@@ -20,7 +20,11 @@ const self={
   skipWaiting:async()=>{skipped++;},
   clients:{claim:async()=>{claimed++;}},
 };
-const context={self,caches,Request:class{constructor(url){this.url=url;}},fetch:async request=>{const failed=failCore&&request.url.startsWith('./calculator-core.js');return {ok:!failed,status:failed?503:200}},URL,Response};
+const context={self,caches,Request:class{constructor(url){this.url=url;}},fetch:async request=>{
+  if(offline)throw new Error('Offline');
+  const failed=failCore&&request.url.startsWith('./calculator-core.js');
+  return {ok:!failed,status:failed?503:200};
+},URL,Response};
 vm.runInNewContext(fs.readFileSync(path.join(__dirname,'..','sw.js'),'utf8'),context);
 async function dispatch(name){let pending;handlers[name]({waitUntil:promise=>{pending=promise;}});return pending;}
 (async()=>{
@@ -33,5 +37,17 @@ async function dispatch(name){let pending;handlers[name]({waitUntil:promise=>{pe
   await dispatch('activate');
   assert.equal(claimed,1);
   assert.ok(!stores.has('seventask-calculator-shell-old'),'old cache is deleted only after successful activation');
-  console.log('Service worker install and cache migration checks passed');
+  offline=true;
+  function navigate(pathname){
+    let response;
+    handlers.fetch({
+      request:{url:self.location.origin+pathname,method:'GET',mode:'navigate'},
+      respondWith:promise=>{response=promise;},
+    });
+    return response;
+  }
+  assert.equal((await navigate('/')).status,200,'cached homepage remains available offline');
+  assert.equal((await navigate('/calculator?launch=bubble')).status,200,'cached calculator remains available offline');
+  assert.equal((await navigate('/calculators/not-a-calculator/')).status,503,'uncached pages must not masquerade as the homepage');
+  console.log('Service worker install, cache migration and offline navigation checks passed');
 })().catch(error=>{console.error(error);process.exitCode=1;});

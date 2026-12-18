@@ -5,12 +5,15 @@
   if(isWebAI)document.documentElement.dataset.aiLayout='web';
   const syncVersion=version=>{
     if(!/^\d+\.\d+\.\d+$/.test(version))return;
+    const updateLabel = node => {
+      if (node.textContent !== version) node.textContent = version;
+    };
     document.documentElement.dataset.webVersion=version;
-    document.querySelectorAll('.version-mark b').forEach(node=>node.textContent=version);
+    document.querySelectorAll('.version-mark b').forEach(updateLabel);
     const updateShadow=()=>{
       const root=document.querySelector('taskai7-calculator')?.shadowRoot;
       if(!root)return false;
-      root.querySelectorAll('.version-number,.ai-dock-version b').forEach(node=>node.textContent=version);
+      root.querySelectorAll('.version-number,.ai-dock-version b').forEach(updateLabel);
       return root.querySelector('.ai-dock-version b')!==null;
     };
     if(updateShadow())return;

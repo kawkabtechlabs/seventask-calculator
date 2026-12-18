@@ -191,7 +191,7 @@ customElements.whenDefined('taskai7-calculator').then(()=>{
   menuContent.querySelector('#menu-share').remove();menuContent.querySelectorAll('.menu-divider').forEach(divider=>divider.remove());
   const maker=document.createElement('div');maker.className='menu-maker';maker.innerHTML='<span class="menu-maker-label">Made by</span><span class="menu-maker-brand">Kawkab Tech Labs</span>';menuContent.append(maker);
   const guide=document.querySelector('#menu-guide'),feedback=menuContent.querySelector('.feedback');guide.classList.add('guide');feedback.before(guide);
-  if(location.protocol==='file:'){const video=calc.shadowRoot.querySelector('[data-mobile-guide-dialog] video source');if(video){video.src='promo/media/seventask-calculator-how-to-use.mp4';video.parentElement.load()}}
+  if(location.protocol==='file:'){const video=calc.shadowRoot.querySelector('[data-mobile-guide-dialog] video source');if(video){video.src='/promo/media/seventask-calculator-how-to-use.mp4';video.parentElement.load()}}
   const menu=document.querySelector('.header-menu');
   document.querySelector('#show-settings').addEventListener('click',()=>{document.querySelector('#history-view').hidden=true;document.querySelector('#settings-view').hidden=false;document.body.classList.add('settings-open');menu.open=false});
   document.querySelector('#back-history').addEventListener('click',()=>{document.querySelector('#settings-view').hidden=true;document.querySelector('#history-view').hidden=false;document.body.classList.remove('settings-open')});
