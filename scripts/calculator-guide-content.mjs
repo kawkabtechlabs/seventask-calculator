@@ -217,7 +217,53 @@ const familyFormula = {
 function categoryFor(id){return Object.entries(categorySets).find(([,set])=>set.has(id))?.[0]||'general'}
 function sampleForField(field,index,toolId){
   const label=String(field.label||'').toLowerCase();
-  if(field.type==='date')return '1 Jan 1990';
+  const overrides={
+    unitprice:{price:'₹180',quantity:'3'},
+    splitbill:{total:'₹1,600',people:'4'},
+    personalloan:{months:'36 months'},
+    interestrate:{months:'60 months'},
+    loaneligibility:{income:'₹60,000',existingEmi:'₹10,000'},
+    retirementcorpus:{currentAge:'35 years',retireAge:'60 years',monthlyExpense:'₹30,000'},
+    rd:{monthly:'₹5,000'},
+    emergencyfund:{monthlyExpenses:'₹30,000',targetMonths:'6 months'},
+    debtpayoff:{payment:'₹15,000'},
+    debttoincome:{monthlyDebt:'₹18,000',monthlyIncome:'₹60,000'},
+    waterintake:{exercise:'30 min/day'},
+    pace:{time:'30 minutes'},
+    carbonfootprint:{electricity:'250 kWh/month',carKm:'500 km/month',flightHours:'3 hours/month'},
+    electricitybill:{units:'250 kWh',rate:'₹8/unit',fixed:'₹100'},
+    batterybackup:{load:'100 W',voltage:'12 V',ah:'100 Ah',efficiency:'85%'},
+    tdee:{bmr:'1,500 kcal/day'},
+    calorietarget:{tdee:'2,000 kcal/day'},
+    bodyfat:{bmi:'22.9',age:'35 years'},
+    heartratezone:{age:'35 years',resting:'70 bpm'},
+    fuelcost:{distance:'300 km',mileage:'15 km/L',price:'₹100/L'},
+    tripbudget:{transport:'₹5,000',stay:'₹6,000',food:'₹3,000',activities:'₹2,000',days:'3 days'},
+    aitokencost:{inputTokens:'2,000 tokens',outputTokens:'1,000 tokens',inputPrice:'₹1/1K',outputPrice:'₹3/1K'},
+    milkledger:{litres:'20 L/day',sellRate:'₹50/L',buyRate:'₹35/L',waste:'1 L/day',expenses:'₹300/day'},
+    salonservice:{services:'8 services/day',ticket:'₹500/service',products:'₹1,500/day',days:'26 days/month'},
+    welderquote:{material:'₹8,000',consumables:'₹1,000',hours:'5 hours',hourRate:'₹800/hour',overhead:'₹1,000'},
+    stockaverageprice:{existingShares:'10 shares',existingPrice:'₹100/share',newShares:'5 shares',newPrice:'₹120/share'},
+    kiranainvoice:{q1:'2',p1:'₹50/unit',q2:'3',p2:'₹20/unit',q3:'0',p3:'₹0/unit',q4:'0',p4:'₹0/unit',q5:'0',p5:'₹0/unit',paid:'₹160'},
+    retailmargin:{qty:'10 units',cost:'₹80/unit',price:'₹100/unit',discount:'0%',tax:'0%'},
+    wholesaleretail:{cost:'₹60/unit',wholesale:'₹75/unit',retail:'₹100/unit',qty:'50 units'},
+    shopinvoice:{qty:'2 items',price:'₹50/item',discount:'0%',tax:'0%',paid:'₹100'},
+    sweetbatch:{yield:'100 pieces/kg',batch:'10 kg',ingredients:'₹3,000',labor:'₹1,000',fuel:'₹500',packaging:'₹500',price:'₹60/piece'},
+    steelweight:{dimension1:'100 mm',dimension2:'5 mm',length:'6 m',qty:'10 pieces',density:'7,850 kg/m³',rate:'₹80/kg'},
+    pharmacyinvoice:{qty:'10 packs',cost:'₹80/pack',price:'₹100/pack',discount:'0%',tax:'0%'},
+    transportquote:{distance:'100 km',mileage:'5 km/L',fuel:'₹100/L',toll:'₹500',driver:'₹1,500',load:'5 tonnes',rate:'₹2/tonne-km'},
+    factorybatch:{material:'₹10,000',labor:'₹5,000',power:'₹2,000',packaging:'₹1,000',overhead:'₹2,000',quantity:'1,000 units',scrap:'50 units',price:'₹40/unit'},
+    incomesummary:{opening:'₹20,000',salary:'₹50,000',business:'₹10,000',rental:'₹5,000',otherIncome:'₹2,000',housing:'₹15,000',groceries:'₹8,000',utilities:'₹2,000',transport:'₹3,000',health:'₹1,000',education:'₹2,000',emi:'₹7,000',insurance:'₹2,000',subscriptions:'₹1,000',shopping:'₹3,000',dining:'₹2,000',family:'₹4,000',travel:'₹3,000',otherExpense:'₹1,000',days:'30 days'},
+    networth:{cash:'₹20,000',bank:'₹100,000',deposits:'₹200,000',investments:'₹150,000',retirement:'₹300,000',property:'₹3,000,000',vehicles:'₹300,000',businessAssets:'₹100,000',jewellery:'₹100,000',otherAssets:'₹50,000',homeLoan:'₹1,500,000',vehicleLoan:'₹100,000',personalLoan:'₹50,000',educationLoan:'₹0',cards:'₹20,000',businessDebt:'₹200,000',otherDebt:'₹10,000'},
+    expensebook:{sales:'₹50,000',rent:'₹8,000',staff:'₹10,000',stock:'₹15,000',utility:'₹2,000',transport:'₹3,000',other:'₹2,000',days:'30 days'},
+    debtstrategy:{min1:'₹5,000/month',min2:'₹3,000/month',min3:'₹2,000/month',extra:'₹2,000/month'}
+  };
+  if(overrides[toolId]?.[field.key])return overrides[toolId][field.key];
+  if(field.type==='date'){
+    if(/birth|dob/.test(label))return '1 Jan 1990';
+    if(/end|final|target/.test(label))return '31 Jan 2026';
+    return '1 Jan 2026';
+  }
   if(field.type==='time')return index===0?'09:00':'17:30';
   if(field.type==='pills'){
     if(/residen/.test(label))return 'Resident';
@@ -248,28 +294,61 @@ function sampleForField(field,index,toolId){
     discount:['₹2,500','20%','0%']
   };
   if(curated[toolId]?.[index])return curated[toolId][index];
+  const explicitUnit=label.match(/\((days?|months?|years?|minutes?|mins?|hours?|hrs?|seconds?|secs?|km|cm|mm|m|kg|g|litres?|liters?|l|kwh|wh|v|a|m²|m³)\)/);
+  if(/exercise/.test(label)&&/min/.test(label))return '30 min/day';
+  if(/litres?|liters?|\bl\/|\bl\)/.test(label))return /spillage|return|wastage/.test(label)?'1 L/day':'20 L/day';
+  if(/kwh/.test(label))return '250 kWh/month';
+  if(/flight.*hours?|hours?.*flight/.test(label))return '3 hours/month';
+  if(/labou?r rate|wage rate|rate\s*\/\s*hour/.test(label))return '₹800/hour';
+  if(explicitUnit){
+    const unit=explicitUnit[1];
+    if(/day/.test(unit))return '30 days';
+    if(/month/.test(unit))return '12 months';
+    if(/year/.test(unit))return '5 years';
+    if(/minute|min/.test(unit))return '30 minutes';
+    if(/hour|hr/.test(unit))return '5 hours';
+    if(/second|sec/.test(unit))return '5 seconds';
+    if(/km/.test(unit))return '100 km';
+    if(/mm/.test(unit))return '100 mm';
+    if(/cm/.test(unit))return '10 cm';
+    if(/^m$/.test(unit))return '10 m';
+    if(/kg/.test(unit))return '70 kg';
+    if(/^g$/.test(unit))return '500 g';
+    if(/litre|liter|^l$/.test(unit))return '20 L';
+    if(/kwh/.test(unit))return '250 kWh';
+    if(/\bm³/.test(unit))return '1 m³';
+    if(/\bm²/.test(unit))return '100 m²';
+    if(/^v$/.test(unit))return '12 V';
+    if(/^a$/.test(unit))return '2 A';
+  }
   if(/height/.test(label))return '170 cm';
   if(/weight|mass/.test(label))return '70 kg';
   if(/birth|start date|period start/.test(label))return '1 Jan 2026';
   if(/end date|target date|period end/.test(label))return '31 Jan 2026';
-  if(/time|hours/.test(label))return '5';
-  if(/distance|trip|travel/.test(label))return '100 km';
+  if(/time\s*\(.*minutes?|\bminutes?\b/.test(label))return '30 minutes';
+  if(/\bhours?\b/.test(label))return '5 hours';
+  if(/period length.*days|number of days|\bdays?\b/.test(label))return '30 days';
+  if(/distance|distance.*\(.*km|\bkm\b/.test(label))return '100 km';
   if(/rate|return|interest|tax|discount|margin|markup|commission|inflation|wastage|efficiency|purity|yield|tip|percent|%/.test(label))return /tax|discount|tip|wastage/.test(label)?'5%':'10%';
-  if(/year|tenure|duration|period/.test(label))return '5 years';
-  if(/month/.test(label))return '12 months';
-  if(/day/.test(label))return '30 days';
-  if(/age/.test(label))return '35 years';
+  if(/year|tenure|duration|period/.test(label))return /month/.test(label)?'36 months':'5 years';
+  if(/month/.test(label)&&/target|tenure|duration|period|months\b/.test(label))return '12 months';
+  if(/per day|\/day/.test(label)&&/service|unit|piece|order|count/.test(label))return '8 per day';
+  if(/\bage\b/.test(label))return '35 years';
+  if(/\bemi\b|installment/.test(label))return '₹11,000';
   if(/quantity|people|units|orders|pieces|count|number/.test(label))return '3';
   if(/voltage/.test(label))return '12 V';
-  if(/current/.test(label))return '2 A';
   if(/frequency/.test(label))return 'Monthly';
-  if(/salary|income|revenue|price|cost|amount|balance|payment|expense|investment|principal|value|budget|capital|bill|sales|cash|property|loan|deposit|fund|fee|charge|spend|rate per|tariff|rent|stock|purchase|sale|profit|asset|liabilit|target|goal/.test(label))return '₹50,000';
+  if(/salary|income|revenue|price|cost|amount|balance|payment|expense|investment|principal|value|budget|capital|bill|sales|cash|property|loan|deposit|fund|fee|charge|spend|wage|rate per|tariff|rent|stock|purchase|sale|profit|asset|liabilit|target|goal/.test(label)){
+    if(categoryFor(toolId)==='math'||categoryFor(toolId)==='science'||categoryFor(toolId)==='health'||categoryFor(toolId)==='dates'||toolId==='unitconverter'||toolId==='currency')return '100';
+    if(/per day|\/day|per month|\/month/.test(label))return '₹1,500';
+    return '₹50,000';
+  }
   if(/file size/.test(label))return '100 MB';
   if(/speed/.test(label))return '20 Mbps';
   if(/area/.test(label))return '100 m²';
   if(/length|width|height|depth|radius/.test(label))return '10 m';
   if(/volume/.test(label))return '1 m³';
-  if(/voltage/.test(label))return '12 V';
+  if(categoryFor(toolId)==='finance'||categoryFor(toolId)==='business')return '₹50,000';
   if(/token/.test(label))return '2,000';
   return '100';
 }
@@ -280,18 +359,19 @@ function contentFor(tool){
   const formula=formulas[tool.id]||familyFormula[group];
   const example=examples[tool.id]||`A practical ${tool.name.toLowerCase()} check starts with ${first.toLowerCase()} and ${second.toLowerCase()}. Use the sample inputs below as a starting scenario, run them in the calculator, then change one input at a time to see which assumptions move the result.`;
   const use=`Use ${tool.name} when you need to work with ${fields.slice(0,3).map(x=>x.toLowerCase()).join(', ')||'the values relevant to this calculation'}. The result is tied to the inputs shown in the calculator; changing an input updates the calculation so you can compare scenarios.`;
+  const readingResult=`Read the output in the unit and period implied by ${fields.slice(0,3).map(x=>x.toLowerCase()).join(', ')||'your entered values'}. Check that the sign, scale and time basis match your question; the formula above shows which inputs drive the result.`;
   const steps=[
     `Open the calculator below and enter ${first.toLowerCase()} using the unit or date shown beside the field.`,
     fields.length>1?`Enter ${second.toLowerCase()} and any remaining values that apply to your situation.`:'Enter the required date or value, then check the displayed output.',
-    'Review the result and assumptions. Change one value at a time to compare scenarios; reset or clear the calculator before starting an unrelated calculation.'
+    `Check how ${first.toLowerCase()} and ${second.toLowerCase()} affect the displayed result. Keep one fixed while changing the other, then clear the fields before an unrelated calculation.`
   ];
   const qas=[
     {q:`How does the ${tool.name} calculate its result?`,a:`${formula} The page’s input list describes the values and options the SevenTask calculator uses.`},
     {q:`Which ${tool.name} inputs should I check first?`,a:`Start with ${first.toLowerCase()}${fields.length>1?` and ${second.toLowerCase()}`:''}. Match the unit and period shown in the calculator; a rate entered for the wrong time basis can change the result.`},
-    {q:`Can I compare different ${tool.name.toLowerCase()} scenarios?`,a:`Yes. Run one set of values, then change one input at a time while keeping the other values the same. This shows how that assumption affects the output without mixing several changes together.`},
+    {q:`Can I compare different ${tool.name.toLowerCase()} scenarios?`,a:`Yes. Record the result for ${first.toLowerCase()}, then change ${second.toLowerCase()} while keeping the remaining inputs fixed. This makes it easier to see how that assumption changes the output.`},
     {q:`What can make a ${tool.name.toLowerCase()} estimate differ from a real result?`,a:info.disclaimer}
   ];
-  return {group,info,formula,example,use,steps,qas,sampleInputs,hasWorkedExample:Boolean(examples[tool.id])};
+  return {group,info,formula,example,use,readingResult,steps,qas,sampleInputs,hasWorkedExample:Boolean(examples[tool.id])};
 }
 
 export {categoryFor,contentFor,categorySets,groupInfo,formulas,examples};
