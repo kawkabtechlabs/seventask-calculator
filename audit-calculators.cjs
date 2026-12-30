@@ -60,11 +60,41 @@ const injectedChecks = `
     } catch (error) { zeroFailures.push(tool.id + ': ' + error.message); }
   }
   if (zeroFailures.length) throw new Error('Zero-boundary checks failed:\\n' + zeroFailures.join('\\n'));
+  const boundaryCases = {
+    negative: -1,
+    decimal: 1.25,
+    empty: '',
+    invalid: '12abc',
+    large: 1e12,
+  };
+  let boundaryRuns = 0;
+  const boundaryFailures = [];
+  for (const category of CATEGORIES) for (const tool of category.items) {
+    const sample = Object.fromEntries(tool.fields.map(field => [field.key, sampleValue(field)]));
+    for (const field of tool.fields.filter(field => field.type === 'number')) {
+      for (const [name, value] of Object.entries(boundaryCases)) {
+        boundaryRuns++;
+        try {
+          const rows = tool.compute({...sample, [field.key]:value});
+          expect(Array.isArray(rows) && rows.length > 0, 'missing result rows');
+          for (const row of rows) {
+            if (row.type === 'table') {
+              expect(row.rows.every(entry => Object.values(entry).every(Number.isFinite)), 'invalid table value');
+            } else {
+              expect(typeof row.value === 'string' && !/\\b(?:NaN|undefined|Infinity)\\b/i.test(row.value), 'invalid result: ' + row.value);
+            }
+          }
+        } catch (error) { boundaryFailures.push(tool.id + '.' + field.key + ' (' + name + '): ' + error.message); }
+      }
+    }
+  }
+  if (boundaryFailures.length) throw new Error('Numeric boundary checks failed:\\n' + boundaryFailures.join('\\n'));
   const tax = CATEGORIES.flatMap(category => category.items).find(tool => tool.id === 'incometax');
   const total = (income, regime='New', residency='Resident') => tax.compute({income, regime, residency}).find(row => row.label === 'Estimated total').value;
   expect(total(1200000) === '₹0', 'new regime rebate at ₹12 lakh');
   expect(total(1200001) === '₹1.04', 'new regime threshold relief immediately above ₹12 lakh');
   expect(total(500000, 'Old') === '₹0', 'old regime rebate at ₹5 lakh');
+  expect(total(500001, 'Old') === '₹13,000.21', 'old regime does not apply new-regime threshold relief');
   expect(total(550000, 'Old') !== '₹0', 'old regime tax above ₹5 lakh');
   expect(total(1200000, 'New', 'Non-resident') !== '₹0', 'section 87A rebate is resident-only');
   const carLoan = CATEGORIES.flatMap(category => category.items).find(tool => tool.id === 'carloan');
@@ -86,6 +116,14 @@ const injectedChecks = `
   expect(money(gstTool.compute({amount:100,rate:18,type:'Exclusive'}),'Total amount')===118, 'exclusive GST adds tax');
   expect(money(gstTool.compute({amount:118,rate:18,type:'Inclusive'}),'Total GST')===18, 'inclusive GST extracts tax');
   expect(money(gstTool.compute({amount:118,rate:18,type:'Inclusive'}),'Total amount')===118, 'inclusive GST preserves entered total');
+  expect(money(gstTool.compute({amount:100,rate:40,type:'Exclusive'}),'Total GST')===40, '40% GST scenario');
+  expect(money(gstTool.compute({amount:100,rate:0,type:'Exclusive'}),'Total amount')===100, '0% GST preserves the base');
+  const bmiTool = CALC_MAP.bmi;
+  expect(bmiTool.compute({weight:70,height:175})[0].value === '22.86', 'BMI uses height in metres');
+  expect(bmiTool.compute({weight:72,height:0}).length === 1, 'BMI suppresses classification for invalid height');
+  expect(bmiTool.compute({weight:'70kg',height:175}).length === 1, 'BMI rejects malformed weight');
+  expect(CALC_MAP.bmr.compute({weight:70,height:175,age:30,sex:'Female'})[0].value === '1,482.75 kcal/day', 'Mifflin–St Jeor female coefficient');
+  expect(CALC_MAP.bmr.compute({weight:70,height:175,age:16,sex:'Male'})[0].value.includes('19–78'), 'BMR flags ages outside the original study');
   const annual = xirrCalc([{amount:-10000,date:new Date('2024-01-01')},{amount:12100,date:new Date('2025-12-31')}]);
   expect(Math.abs(annual - 10) < 0.01, 'two-year XIRR should be 10%');
   expect(!Number.isFinite(xirrCalc([{amount:0,date:new Date('2024-01-01')},{amount:100,date:new Date('2025-01-01')}])) , 'invalid XIRR input is rejected');
@@ -130,7 +168,7 @@ const injectedChecks = `
     expect(!/NaN|undefined/.test(result), 'temperature conversion ' + from + ' → ' + to);
   }
   if (audit.failures.length) throw new Error(audit.failures.join('\\n'));
-  console.log(JSON.stringify({catalogTools: audit.total, defaultRunsPassed: audit.total, populatedRunsPassed: audit.total, zeroBoundaryRunsPassed: audit.total, conversionPairs, temperaturePairs: 16, targetedChecks: 40, failures: audit.failures.length}));
+  console.log(JSON.stringify({catalogTools: audit.total, defaultRunsPassed: audit.total, populatedRunsPassed: audit.total, zeroBoundaryRunsPassed: audit.total, numericBoundaryRunsPassed: boundaryRuns, conversionPairs, temperaturePairs: 16, failures: audit.failures.length}));
 `;
 
 const source = core.replace(marker, injectedChecks + '\n  ' + marker);

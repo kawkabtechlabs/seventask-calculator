@@ -2,8 +2,13 @@
   if (customElements.get('taskai7-calculator')) return;
 
   /* ===================== helpers ===================== */
-  const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
-  const fmtNum = n => !isFinite(n) ? '—' : (Math.round(n*100)/100).toLocaleString('en-IN',{maximumFractionDigits:2});
+  const num = value => {
+    const input = String(value ?? '').trim();
+    if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(input)) return 0;
+    const number = Number(input);
+    return Number.isFinite(number) ? number : 0;
+  };
+  const fmtNum = n => !isFinite(n) ? '—' : n.toLocaleString('en-IN',{maximumFractionDigits:2});
   const fmtCur = n => !isFinite(n) ? '—' : '₹' + fmtNum(n);
   const fmtPct = n => !isFinite(n) ? '—' : fmtNum(n) + '%';
   const fmtMeasure = n => { if(!Number.isFinite(n)) return '—'; if(n===0) return '0'; const a=Math.abs(n); return (a<1e-6 || a>=1e12) ? n.toExponential(6) : Number(n.toPrecision(8)).toLocaleString('en-IN',{maximumSignificantDigits:8}); };
@@ -12,8 +17,7 @@
     const r = annualRate/12/100;
     if(months<=0) return 0;
     if(r===0) return P/months;
-    const pw = Math.pow(1+r, months);
-    return P*r*pw/(pw-1);
+    return P * (r / -Math.expm1(-months * Math.log1p(r)));
   };
   const tenureFromEmi = (P, annualRate, EMI) => {
     const r = annualRate/12/100;
@@ -389,17 +393,17 @@
         const rebateLimit=v.regime==='New'?1200000:500000, rebateCap=v.regime==='New'?60000:12500;
         const rebate=v.residency==='Resident'&&inc<=rebateLimit?Math.min(tax,rebateCap):0;
         tax=Math.max(0,tax-rebate);
-        if(v.residency==='Resident'&&inc>rebateLimit) tax=Math.min(tax,inc-rebateLimit);
+        if(v.regime==='New'&&v.residency==='Resident'&&inc>rebateLimit) tax=Math.min(tax,inc-rebateLimit);
         const cess=tax*0.04;
         return [ {label:'Tax after rebate / threshold relief', value:fmtCur(tax)}, {label:'Health & edu. cess (4%)', value:fmtCur(cess)}, {label:'Estimated total', value:fmtCur(tax+cess), emphasis:true}, {label:'Assessment year', value:`AY 2026–27 · ${v.residency.toLowerCase()} individual under 60 · surcharge excluded`} ];
       }},
     { id:'gst', name:'GST', fields:[
         {key:'amount', label:'Amount', type:'number', default:''},
-        {key:'rate', label:'GST rate', type:'select', options:[5,12,18,28], default:18},
+        {key:'rate', label:'GST rate (%)', type:'select', options:[0,5,12,18,28,40], default:18},
         {key:'type', label:'Type', type:'pills', options:['Exclusive','Inclusive'], default:'Exclusive'},
       ], compute:v=>{ const amt=num(v.amount), rate=num(v.rate); let base,gstAmt,total;
         if(v.type==='Inclusive'){ total=amt; base=amt/(1+rate/100); gstAmt=amt-base; } else { base=amt; gstAmt=amt*rate/100; total=amt+gstAmt; }
-        return [ {label:'CGST', value:fmtCur(gstAmt/2)}, {label:'SGST', value:fmtCur(gstAmt/2)}, {label:'Total GST', value:fmtCur(gstAmt)}, {label:'Total amount', value:fmtCur(total), emphasis:true} ];
+        return [ {label:'CGST (intra-state)', value:fmtCur(gstAmt/2)}, {label:'SGST (intra-state)', value:fmtCur(gstAmt/2)}, {label:'Total GST', value:fmtCur(gstAmt)}, {label:'Total amount', value:fmtCur(total), emphasis:true} ];
       }},
     { id:'capitalgains', name:'Capital Gains', fields:[
         {key:'purchase', label:'Purchase price', type:'number', default:''},
@@ -819,15 +823,26 @@
   { name:'Health & Fitness', items:[
     { id:'bmi', name:'BMI Calculator', fields:[
         {key:'weight', label:'Weight (kg)', type:'number', default:''}, {key:'height', label:'Height (cm)', type:'number', default:''},
-      ], compute:v=>{ const h=num(v.height)/100||1, bmi=num(v.weight)/(h*h);
-        let cat = bmi<18.5?'Underweight': bmi<25?'Normal': bmi<30?'Overweight':'Obese';
-        return [ {label:'BMI', value:fmtNum(bmi), emphasis:true}, {label:'Category', value:cat} ];
+      ], compute:v=>{ const weight = num(v.weight), height = num(v.height) / 100;
+        const bmi = weight / (height * height);
+        if (weight <= 0 || height <= 0 || !(bmi > 0) || !Number.isFinite(bmi)) {
+          return [{label:'BMI', value:'Enter a valid weight and height above zero.'}];
+        }
+        const category = bmi < 18.5 ? 'Underweight' : bmi < 25 ? 'Healthy weight' : bmi < 30 ? 'Overweight' : 'Obesity range';
+        return [
+          {label:'BMI (kg/m²)', value:fmtNum(bmi), emphasis:true},
+          {label:'Screening category (adults 20+)', value:category}
+        ];
       }},
     { id:'bmr', name:'BMR Calculator', fields:[
         {key:'weight', label:'Weight (kg)', type:'number', default:''}, {key:'height', label:'Height (cm)', type:'number', default:''},
         {key:'age', label:'Age', type:'number', default:''}, {key:'sex', label:'Sex', type:'pills', options:['Male','Female'], default:'Male'},
-      ], compute:v=>{ const base=10*num(v.weight)+6.25*num(v.height)-5*num(v.age);
-        const bmr = v.sex==='Male'? base+5 : base-161;
+      ], compute:v=>{ const weight = num(v.weight), height = num(v.height), age = num(v.age);
+        if (weight <= 0 || height <= 0 || age < 19 || age > 78 || !['Male', 'Female'].includes(v.sex)) {
+          return [{label:'BMR', value:'Enter positive weight and height, age 19–78, and select a sex coefficient.'}];
+        }
+        const bmr = 10 * weight + 6.25 * height - 5 * age + (v.sex === 'Male' ? 5 : -161);
+        if (!(bmr > 0) || !Number.isFinite(bmr)) return [{label:'BMR', value:'Check your inputs.'}];
         return [{label:'BMR', value:fmtNum(bmr)+' kcal/day', emphasis:true}];
       }},
     { id:'tdee', name:'TDEE Calculator', fields:[
@@ -1518,6 +1533,7 @@
     .pickerbtn span:first-child{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .pickerpanel{ position:absolute; top:calc(100% + 6px); left:0; right:0; z-index:30; background:#FFFFFF; border:1px solid #E4E4E7; border-radius:12px; box-shadow:0 16px 40px rgba(0,0,0,.18); padding:10px;
       opacity:0; transform:translateY(-6px) scale(.98); pointer-events:none; transition:opacity .15s ease, transform .15s cubic-bezier(.2,.8,.3,1); transform-origin:top center; }
+    .pickerpanel:not(.open){visibility:hidden}
     .pickerpanel.open{ opacity:1; transform:translateY(0) scale(1); pointer-events:auto; }
     .pickerfield:has(.pickerpanel.open){z-index:35}
     .pickerpanel{right:auto;width:min(290px,calc(100vw - 36px));max-width:calc(100vw - 36px);box-sizing:border-box}
@@ -1890,7 +1906,7 @@
       </div>
       <div class="infosection version-section">
         <div class="infolabel">Version</div><span class="version-separator" aria-hidden="true">—</span>
-        <div class="infoversion"><span class="version-name">TOUHID</span><b class="version-number">1.18.92</b></div>
+        <div class="infoversion"><span class="version-name">TOUHID</span><b class="version-number">1.18.93</b></div>
       </div>
       <div class="infosection">
         <div class="infolabel">About</div>
@@ -2537,7 +2553,8 @@
         if(openPanel){
           const path = e.composedPath();
           const openBtn = this.$formview.querySelector('.pickerbtn.open');
-          if(!path.includes(openPanel) && !(openBtn && path.includes(openBtn))) this.closeAllPickers();
+          const insideCalendarOptions = this.dropdownState?.kind === 'calendar' && path.includes(this.$selectPopover);
+          if (!insideCalendarOptions && !path.includes(openPanel) && !path.includes(openBtn)) this.closeAllPickers();
         }
       });
 
@@ -2722,6 +2739,11 @@
         if(this.$infoPanel.classList.contains('open')) this.closeInfoPanel({restoreFocus:true});
         else if(this.$historyPanel.classList.contains('open')) this.closeHistoryPanel({restoreFocus:true});
         else if(this.$modeMenu.classList.contains('open')) this.closeModeMenu();
+        else if(this.$formview.querySelector('.pickerbtn.open')) {
+          const trigger = this.$formview.querySelector('.pickerbtn.open');
+          this.closeAllPickers();
+          trigger.focus({preventScroll:true});
+        }
         else if(!editing){ if(this.feature==='programmer') this.progAction('clear'); else this.handleAction('clear'); }
         else return;
         e.preventDefault(); e.stopPropagation(); return;
@@ -3290,7 +3312,7 @@
       if(f.type==='date'){
         const label = val ? this.formatDateDisplay(val) : 'Select date';
         return `<div class="f pickerfield"><label>${f.label}</label>
-          <button type="button" class="pickerbtn" data-datepicker="${f.key}">
+          <button type="button" class="pickerbtn" aria-expanded="false" aria-label="${escapeHtml(f.label)}" data-datepicker="${f.key}">
             <span>${label}</span>
             <svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="5" width="17" height="15" rx="2.5" stroke="currentColor" stroke-width="1.5"/><path d="M3.5 9.5h17M8 3v3.5M16 3v3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
           </button>
@@ -3300,7 +3322,7 @@
       if(f.type==='time'){
         const label = val ? this.formatTimeDisplay(val) : 'Select time';
         return `<div class="f pickerfield"><label>${f.label}</label>
-          <button type="button" class="pickerbtn" data-timepicker="${f.key}">
+          <button type="button" class="pickerbtn" aria-expanded="false" aria-label="${escapeHtml(f.label)}" data-timepicker="${f.key}">
             <span>${label}</span>
             <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.5"/><path d="M12 7.5V12l3.2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
           </button>
@@ -3414,7 +3436,8 @@
         if(!this.calendarState) this.calendarState = {};
         if(!this.calendarState[key]){
           const val = this.formValues[key];
-          const base = val ? new Date(val+'T00:00:00') : new Date();
+          const selected = parseCalendarDate(val);
+          const base = selected ? new Date(val+'T00:00:00') : new Date();
           this.calendarState[key] = { year: base.getFullYear(), month: base.getMonth() };
         }
         panel.innerHTML = this.buildCalendarHtml(key);
@@ -3422,25 +3445,40 @@
         panel.innerHTML = this.buildTimePickerHtml(key);
         requestAnimationFrame(()=>{
           panel.querySelectorAll('.time-item.selected').forEach(el=>{
-            try{ el.scrollIntoView({ block:'center' }); }catch(e){}
+            const column = el.parentElement;
+            column.scrollTop += el.getBoundingClientRect().top - column.getBoundingClientRect().top - column.clientHeight / 2 + el.offsetHeight / 2;
           });
         });
       }
       panel.classList.add('open');
       btn.classList.add('open');
-      // Keep the picker inside the visible form when date fields share a row.
-      const formRect=this.$formview.getBoundingClientRect(),fieldRect=panel.parentElement.getBoundingClientRect();
-      const panelWidth=Math.min(290,Math.max(160,formRect.width-16));
-      panel.style.width=panelWidth+'px';
-      panel.style.left=Math.min(0,Math.max(formRect.left+8-fieldRect.left,formRect.right-8-fieldRect.left-panelWidth))+'px';
-      panel.style.right='auto';
-      requestAnimationFrame(()=>{if(panel.classList.contains('open'))panel.scrollIntoView({block:'nearest',inline:'nearest',behavior:'auto'});});
+      btn.setAttribute('aria-expanded', 'true');
+      // Size and reveal the picker inside the calculator's own scroll area.
+      const form = this.$formview;
+      const formRect = form.getBoundingClientRect();
+      const fieldRect = panel.parentElement.getBoundingClientRect();
+      const width = Math.min(290, Math.max(0, form.clientWidth - 16));
+      panel.style.width = width + 'px';
+      panel.style.left = Math.max(formRect.left + 8 - fieldRect.left,
+        Math.min(0, formRect.left + form.clientWidth - 8 - fieldRect.left - width)) + 'px';
+      panel.style.right = 'auto';
+      panel.style.maxHeight = Math.max(0, form.clientHeight - 16) + 'px';
+      panel.style.overflowY = 'auto';
+      requestAnimationFrame(() => {
+        if (!panel.classList.contains('open')) return;
+        const bottom = panel.getBoundingClientRect().bottom;
+        form.scrollTop += Math.max(0, bottom - form.getBoundingClientRect().bottom + 8);
+      });
       const icon = btn.querySelector('svg');
       if(icon){ icon.classList.remove('pop'); void icon.offsetWidth; icon.classList.add('pop'); }
     }
     closeAllPickers(){
       this.$formview.querySelectorAll('.pickerpanel.open').forEach(p=> p.classList.remove('open'));
-      this.$formview.querySelectorAll('.pickerbtn.open').forEach(b=> b.classList.remove('open'));
+      if (this.dropdownState?.kind === 'calendar') this.closeAppSelect();
+      this.$formview.querySelectorAll('.pickerbtn.open').forEach(button => {
+        button.classList.remove('open');
+        button.setAttribute('aria-expanded', 'false');
+      });
     }
     buildCalendarHtml(key){
       const st = this.calendarState[key];
