@@ -26,8 +26,8 @@ const formulas = {
   roi:'ROI = (current value − investment cost) ÷ investment cost × 100.',
   compoundinterest:'Future value = principal × (1 + annual rate ÷ compounding periods)^(periods × years).',
   simpleinterest:'Simple interest = principal × annual rate × time. Total = principal + interest.',
-  incometax:'Tax estimate follows the selected regime, residency and deduction inputs in the calculator. Applicable slabs, cess, rebates and special income rules depend on tax year and law.',
-  gst:'GST amount = taxable value × entered GST rate. For an inclusive amount, the tax component is derived from the entered rate and total.',
+  incometax:'For AY 2026–27, apply each marginal slab to ordinary taxable income, subtract any applicable resident rebate or new-regime threshold relief, then add 4% cess. This estimate is for individuals under 60 and excludes surcharge and income taxed at special rates.',
+  gst:'Exclusive price: GST = base × rate ÷ 100. Inclusive price: base = total ÷ (1 + rate ÷ 100), and GST = total − base. The two half-rate rows show the intra-state split. For an inter-state supply, use the total GST as the IGST amount.',
   capitalgains:'Gain/loss = sale value − purchase cost; tax treatment depends on asset class, holding period, jurisdiction, applicable dates and exemptions.',
   hra:'Potential HRA exemption is estimated from eligible salary, HRA received, rent and city inputs. The legally applicable calculation depends on current tax rules and supporting records.',
   tds:'Estimated withholding = payment amount × entered TDS rate. Actual rate and applicability depend on payment type, residency and current tax rules.',
@@ -88,8 +88,8 @@ const formulas = {
   ohmslaw:'Ohm’s law: voltage = current × resistance. Power can be derived from the available electrical values.',
   electricitybill:'Estimated bill = consumed kWh × rate per unit + entered fixed charges.',
   batterybackup:'Approximate runtime uses battery energy × efficiency ÷ load; voltage, discharge limits, temperature and battery age affect real runtime.',
-  bmi:'BMI = weight in kilograms ÷ height in metres squared. It is a screening measure, not a diagnosis.',
-  bmr:'The estimate uses the selected weight, height, age and sex inputs in a standard basal-metabolic-rate equation; it is not a measured clinical value.',
+  bmi:'BMI = weight in kilograms ÷ height in metres squared. The screening categories are for adults aged 20 and older.',
+  bmr:'The Mifflin–St Jeor equation estimates kcal/day as 10 × weight (kg) + 6.25 × height (cm) − 5 × age (years), plus 5 for the male coefficient or minus 161 for the female coefficient. The original study included adults aged 19–78.',
   tdee:'Estimated daily energy use = estimated BMR × selected activity factor.',
   calorietarget:'The target adjusts entered maintenance calories by the selected goal; safe needs vary with age, health, pregnancy and activity.',
   bodyfat:'The estimate uses entered BMI, age and sex in a population equation; it is not a direct body-composition measurement.',
@@ -352,23 +352,44 @@ function sampleForField(field,index,toolId){
   if(/token/.test(label))return '2,000';
   return '100';
 }
+const toolSources = {
+  bmi: [['CDC adult BMI categories', 'https://www.cdc.gov/bmi/adult-calculator/bmi-categories.html']],
+  bmr: [['Mifflin–St Jeor primary study', 'https://pubmed.ncbi.nlm.nih.gov/2305711/']],
+  gst: [['GST Council guidance on rate changes', 'https://gstcouncil.gov.in/en/frequently-asked-questions-faqs-decisions-56th-gst-council-held-new-delhi']],
+  incometax: [['Income Tax Department AY 2026–27 slabs and rebates', 'https://www.incometax.gov.in/iec/foportal/help/individual/return-applicable-1']],
+};
+
+const toolSummaries = {
+  percentage: 'Find a percentage of an amount, or see what percent one number represents of another.',
+  emi: 'Estimate a monthly loan payment, total interest and annual balance from the principal, annual rate and tenure.',
+  gst: 'Add GST to a base price or extract tax from a tax-inclusive total using the rate you choose.',
+  sip: 'Estimate the growth of monthly investments using your contribution, time horizon and assumed annual return.',
+  age: 'Find completed years, months and days between a birth date and today, including leap-year dates.',
+  bmi: 'Calculate adult body mass index using kilograms and centimetres, with the corresponding screening category.',
+  bmr: 'Estimate resting energy expenditure in kcal/day using the Mifflin–St Jeor equation.',
+  incometax: 'Estimate Indian income tax for AY 2026–27 using ordinary taxable income, regime and residential status.',
+  unitconverter: 'Convert between units of length, mass, temperature and other measurements using the selected input and output units.',
+};
+
 function contentFor(tool){
-  const group=categoryFor(tool.id),info=groupInfo[group],fields=(tool.fields||[]).map(field=>field.label);
+  const group = categoryFor(tool.id);
+  const info = {...groupInfo[group], sources: toolSources[tool.id] || groupInfo[group].sources};
+  const fields = (tool.fields || []).map(field => field.label);
   const sampleInputs=(tool.fields||[]).map((field,index)=>({label:field.label,value:sampleForField(field,index,tool.id)}));
   const first=fields[0]||'the first value',second=fields[1]||'the next value';
   const formula=formulas[tool.id]||familyFormula[group];
   const example=examples[tool.id]||`A practical ${tool.name.toLowerCase()} check starts with ${first.toLowerCase()} and ${second.toLowerCase()}. Use the sample inputs below as a starting scenario, run them in the calculator, then change one input at a time to see which assumptions move the result.`;
-  const use=`Use ${tool.name} when you need to work with ${fields.slice(0,3).map(x=>x.toLowerCase()).join(', ')||'the values relevant to this calculation'}. The result is tied to the inputs shown in the calculator; changing an input updates the calculation so you can compare scenarios.`;
+  const use = toolSummaries[tool.id] || `Use ${tool.name} to compare results using ${fields.slice(0, 3).map(field => field.toLowerCase()).join(', ') || 'your own values'}.`;
   const readingResult=`Read the output in the unit and period implied by ${fields.slice(0,3).map(x=>x.toLowerCase()).join(', ')||'your entered values'}. Check that the sign, scale and time basis match your question; the formula above shows which inputs drive the result.`;
   const steps=[
-    `Open the calculator below and enter ${first.toLowerCase()} using the unit or date shown beside the field.`,
+    `Enter ${first.toLowerCase()} in the calculator above, using the unit or date format shown.`,
     fields.length>1?`Enter ${second.toLowerCase()} and any remaining values that apply to your situation.`:'Enter the required date or value, then check the displayed output.',
-    `Check how ${first.toLowerCase()} and ${second.toLowerCase()} affect the displayed result. Keep one fixed while changing the other, then clear the fields before an unrelated calculation.`
+    fields.length > 1 ? 'Review the result, then change one input at a time to compare scenarios.' : 'Review the result before resetting the field for your next calculation.'
   ];
   const qas=[
     {q:`How does the ${tool.name} calculate its result?`,a:`${formula} The page’s input list describes the values and options the SevenTask calculator uses.`},
     {q:`Which ${tool.name} inputs should I check first?`,a:`Start with ${first.toLowerCase()}${fields.length>1?` and ${second.toLowerCase()}`:''}. Match the unit and period shown in the calculator; a rate entered for the wrong time basis can change the result.`},
-    {q:`Can I compare different ${tool.name.toLowerCase()} scenarios?`,a:`Yes. Record the result for ${first.toLowerCase()}, then change ${second.toLowerCase()} while keeping the remaining inputs fixed. This makes it easier to see how that assumption changes the output.`},
+    {q:`Can I compare different ${tool.name.toLowerCase()} scenarios?`,a:fields.length > 1 ? `Keep the other inputs fixed and change ${second.toLowerCase()} to see how it affects the result.` : `Change ${first.toLowerCase()} and compare the new result with the previous one.`},
     {q:`What can make a ${tool.name.toLowerCase()} estimate differ from a real result?`,a:info.disclaimer}
   ];
   return {group,info,formula,example,use,readingResult,steps,qas,sampleInputs,hasWorkedExample:Boolean(examples[tool.id])};

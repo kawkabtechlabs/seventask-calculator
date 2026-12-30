@@ -56,7 +56,7 @@ for (const [expression, expected] of [
 ]) assert.ok(Math.abs(expressionParser.evalExpr(expression)-expected)<1e-10, `${expression}: expression result`);
 assert.throws(() => expressionParser.evalExpr('1+window.alert(1)'), 'unsafe identifiers are rejected');
 assert.throws(() => expressionParser.evalExpr('2**'), 'incomplete expressions are rejected');
-assert.match(read('index.html'), /href="pricing\.html"/);
+assert.match(read('index.html'), /href="\/pricing"/);
 assert.match(read('calculator.html'), /href="\/ai\/workspaces\/max\.html"/);
 assert.match(read('max.html'), /href="\/calculator\?launch=bubble"/);
 assert.match(read('calculator-core.js'), new RegExp(`class="version-number">${release.versionName.replaceAll('.', '\\.')}<`));
