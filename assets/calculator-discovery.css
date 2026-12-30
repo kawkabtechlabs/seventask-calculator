@@ -46,5 +46,12 @@
 .popular-grid a:hover { background: var(--soft); border-color: #81858c; }
 .popular-grid small { grid-column: 1; color: #51555f; font-size: 13px; }
 .popular-grid .popular-arrow { grid-column: 2; grid-row: 1 / 3; align-self: center; }
+@media (max-width: 980px) {
+  header.shell.nav { display: grid; grid-template-columns: minmax(0, 1fr) auto; height: auto; gap: 4px 12px; padding-block: 10px; }
+  header.shell.nav .navcta { grid-column: 2; grid-row: 1; }
+  header.shell.nav .links { display: flex; grid-column: 1 / -1; flex-wrap: wrap; gap: 0 14px; }
+  header.shell.nav .links a { min-height: 36px; padding-block: 8px; }
+  header.shell.nav .links a::after { bottom: 4px; }
+}
 @media (max-width: 760px) { .popular-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 430px) { .popular-grid { grid-template-columns: minmax(0, 1fr); } }
